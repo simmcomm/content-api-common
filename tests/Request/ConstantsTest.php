@@ -3,11 +3,11 @@
 namespace Flowly\Content\CommonTest\Request;
 
 use Flowly\Content\Request\Constants;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @coversNothing constants only, no executable code
- */
+// constants only, no executable code
+#[CoversNothing]
 class ConstantsTest extends TestCase
 {
     public function testEveryOrderByFieldHasDefaultDirection(): void

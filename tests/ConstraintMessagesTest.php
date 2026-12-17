@@ -7,6 +7,8 @@ use Flowly\Content\Request\GetScenesLandingRequest;
 use Flowly\Content\Request\GetScenesRequest;
 use Flowly\Content\Request\GetSceneSuggestRequest;
 use Flowly\Content\Request\PostRatingRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Validator\Validation;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
@@ -15,24 +17,19 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
  * Constraint messages are part of the public API (they are returned to API clients verbatim).
  *
  * @author Ivan Pepelko <ivan.pepelko@gmail.com>
- *
- * @covers \Flowly\Content\Request\GetSceneRequest
- * @covers \Flowly\Content\Request\GetScenesLandingRequest
- * @covers \Flowly\Content\Request\GetScenesRequest
- * @covers \Flowly\Content\Request\GetSceneSuggestRequest
- * @covers \Flowly\Content\Request\PostRatingRequest
- * @covers \Flowly\Content\Request\Part\OrderTrait
- * @covers \Flowly\Content\Request\Part\ResolutionTrait
  */
+#[CoversClass(GetSceneRequest::class)]
+#[CoversClass(GetScenesLandingRequest::class)]
+#[CoversClass(GetScenesRequest::class)]
+#[CoversClass(GetSceneSuggestRequest::class)]
+#[CoversClass(PostRatingRequest::class)]
 class ConstraintMessagesTest extends TestCase
 {
     private const UUID = '9fe133b0-daf3-49ab-a1db-dec10d038458';
 
     private static ?ValidatorInterface $validator = null;
 
-    /**
-     * @dataProvider provideValidRequests
-     */
+    #[DataProvider('provideValidRequests')]
     public function testValidRequestHasNoViolations(object $request): void
     {
         self::assertSame([], self::violations($request));
@@ -56,10 +53,9 @@ class ConstraintMessagesTest extends TestCase
     }
 
     /**
-     * @dataProvider provideInvalidRequests
-     *
      * @param array<string, string> $expected property path => message
      */
+    #[DataProvider('provideInvalidRequests')]
     public function testInvalidRequestMessages(object $request, array $expected): void
     {
         ksort($expected);
@@ -161,14 +157,13 @@ class ConstraintMessagesTest extends TestCase
         $builder = Validation::createValidatorBuilder();
 
         if (method_exists($builder, 'enableAttributeMapping')) {
-            // symfony/validator 6.4
+            // symfony/validator >= 6.4
             $builder->enableAttributeMapping();
         } else {
-            // symfony/validator 5.4
+            // symfony/validator 5.4 reads attributes through the annotation loader, no doctrine reader needed
             $builder->enableAnnotationMapping(true);
         }
 
-        // docblock annotations are only read through the doctrine reader
-        return self::$validator = $builder->addDefaultDoctrineAnnotationReader()->getValidator();
+        return self::$validator = $builder->getValidator();
     }
 }

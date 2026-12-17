@@ -17,13 +17,11 @@ class GetScenesLandingRequest
     use LicensorTrait;
     use TranslatableTrait;
 
-    /**
-     * @Assert\Range(
-     *     min = 1,
-     *     max = 30,
-     *     notInRangeMessage = "Query parameter 'blockSize' must be in range from {{ min }} to {{ max }}.",
-     * )
-     */
+    #[Assert\Range(
+        min: 1,
+        max: 30,
+        notInRangeMessage: "Query parameter 'blockSize' must be in range from {{ min }} to {{ max }}.",
+    )]
     private int $blockSize = 25;
 
     private bool $blacklistedIncluded = false;

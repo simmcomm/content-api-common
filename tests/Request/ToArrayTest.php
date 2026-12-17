@@ -6,21 +6,17 @@ use Flowly\Content\Request\GetSceneRequest;
 use Flowly\Content\Request\GetScenesLandingRequest;
 use Flowly\Content\Request\GetScenesRequest;
 use Flowly\Content\Request\GetSceneSuggestRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * toArray() feeds the query string, so keys, order and values must match exactly.
- *
- * @covers \Flowly\Content\Request\GetSceneRequest
- * @covers \Flowly\Content\Request\GetScenesLandingRequest
- * @covers \Flowly\Content\Request\GetScenesRequest
- * @covers \Flowly\Content\Request\GetSceneSuggestRequest
- * @covers \Flowly\Content\Request\Part\LicensorTrait
- * @covers \Flowly\Content\Request\Part\LinksTrait
- * @covers \Flowly\Content\Request\Part\OrderTrait
- * @covers \Flowly\Content\Request\Part\ResolutionTrait
- * @covers \Flowly\Content\Request\Part\TranslatableTrait
  */
+#[CoversClass(GetSceneRequest::class)]
+#[CoversClass(GetScenesLandingRequest::class)]
+#[CoversClass(GetScenesRequest::class)]
+#[CoversClass(GetSceneSuggestRequest::class)]
 class ToArrayTest extends TestCase
 {
     private const SCENE_ID = '9fe133b0-daf3-49ab-a1db-dec10d038458';
@@ -72,10 +68,9 @@ class ToArrayTest extends TestCase
     ];
 
     /**
-     * @dataProvider provideRequests
-     *
      * @param GetSceneRequest|GetScenesRequest|GetScenesLandingRequest|GetSceneSuggestRequest $request
      */
+    #[DataProvider('provideRequests')]
     public function testToArray(object $request, array $expected): void
     {
         self::assertSame($expected, $request->toArray());

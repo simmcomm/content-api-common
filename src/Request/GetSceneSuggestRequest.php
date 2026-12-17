@@ -15,22 +15,13 @@ class GetSceneSuggestRequest
     use ResolutionTrait;
     use TranslatableTrait;
 
-    /**
-     * @var string
-     * @Assert\Uuid(message="Parameter 'id' must be valid uuid.")
-     */
+    #[Assert\Uuid(message: "Parameter 'id' must be valid uuid.")]
     private string $id;
 
-    /**
-     * @var int
-     * @Assert\PositiveOrZero(message="Query parameter 'minCount' must be positive or 0.")
-     */
+    #[Assert\PositiveOrZero(message: "Query parameter 'minCount' must be positive or 0.")]
     private int $minCount = 0;
 
-    /**
-     * @var int
-     * @Assert\Positive(message="Query parameter 'limit' must be positive.")
-     */
+    #[Assert\Positive(message: "Query parameter 'limit' must be positive.")]
     private int $limit = 25;
 
     public function __construct(string $id)

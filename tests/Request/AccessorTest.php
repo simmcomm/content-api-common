@@ -7,6 +7,8 @@ use Flowly\Content\Request\GetScenesLandingRequest;
 use Flowly\Content\Request\GetScenesRequest;
 use Flowly\Content\Request\GetSceneSuggestRequest;
 use Flowly\Content\Request\PostRatingRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
@@ -15,23 +17,15 @@ use RuntimeException;
 
 /**
  * Every setter must be fluent and its getter must return the value that was set.
- *
- * @covers \Flowly\Content\Request\GetSceneRequest
- * @covers \Flowly\Content\Request\GetScenesLandingRequest
- * @covers \Flowly\Content\Request\GetScenesRequest
- * @covers \Flowly\Content\Request\GetSceneSuggestRequest
- * @covers \Flowly\Content\Request\PostRatingRequest
- * @covers \Flowly\Content\Request\Part\LicensorTrait
- * @covers \Flowly\Content\Request\Part\LinksTrait
- * @covers \Flowly\Content\Request\Part\OrderTrait
- * @covers \Flowly\Content\Request\Part\ResolutionTrait
- * @covers \Flowly\Content\Request\Part\TranslatableTrait
  */
+#[CoversClass(GetSceneRequest::class)]
+#[CoversClass(GetScenesLandingRequest::class)]
+#[CoversClass(GetScenesRequest::class)]
+#[CoversClass(GetSceneSuggestRequest::class)]
+#[CoversClass(PostRatingRequest::class)]
 class AccessorTest extends TestCase
 {
-    /**
-     * @dataProvider provideAccessors
-     */
+    #[DataProvider('provideAccessors')]
     public function testSetterIsFluentAndGetterReturnsNewValue(object $request, ReflectionMethod $setter, ReflectionMethod $getter): void
     {
         $before = $getter->invoke($request);
@@ -56,7 +50,7 @@ class AccessorTest extends TestCase
             $class = new ReflectionClass($request);
 
             foreach ($class->getMethods(ReflectionMethod::IS_PUBLIC) as $setter) {
-                if (strpos($setter->getName(), 'set') !== 0) {
+                if (!str_starts_with($setter->getName(), 'set')) {
                     continue;
                 }
 
@@ -68,27 +62,17 @@ class AccessorTest extends TestCase
         }
     }
 
-    /**
-     * @param mixed $current
-     *
-     * @return mixed
-     */
-    private static function sampleValue(ReflectionMethod $setter, $current)
+    private static function sampleValue(ReflectionMethod $setter, mixed $current): mixed
     {
         $type = $setter->getParameters()[0]->getType();
         assert($type instanceof ReflectionNamedType);
 
-        switch ($type->getName()) {
-            case 'string':
-                return 'sample';
-            case 'int':
-                return 7;
-            case 'bool':
-                return !$current;
-            case 'array':
-                return [3, 5, 8];
-        }
-
-        throw new RuntimeException("Unexpected setter type {$type->getName()}");
+        return match ($type->getName()) {
+            'string' => 'sample',
+            'int' => 7,
+            'bool' => !$current,
+            'array' => [3, 5, 8],
+            default => throw new RuntimeException("Unexpected setter type {$type->getName()}"),
+        };
     }
 }

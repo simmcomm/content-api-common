@@ -14,10 +14,7 @@ class GetSceneRequest
     use ResolutionTrait;
     use TranslatableTrait;
 
-    /**
-     * @var string
-     * @Assert\Uuid(message="Parameter 'id' must be valid uuid.")
-     */
+    #[Assert\Uuid(message: "Parameter 'id' must be valid uuid.")]
     private string $id;
 
     public function __construct(string $id) { $this->id = $id; }

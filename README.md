@@ -23,17 +23,19 @@ only if you validate the requests yourself.
 ## Installation
 
 ```sh
+composer require simmcomm/content-api-common:^2.0    # 2.x
 composer require simmcomm/content-api-common:^1.12   # 1.x
 ```
 
-## Validation (1.x)
+## Validation
 
 ```php
 $validator = Validation::createValidatorBuilder()
-    ->enableAnnotationMapping(true)          // Symfony 6.4: enableAttributeMapping()
-    ->addDefaultDoctrineAnnotationReader()   // requires doctrine/annotations
+    ->enableAttributeMapping()      // Symfony 5.4: enableAnnotationMapping(true)
     ->getValidator();
 
 $violations = $validator->validate((new GetScenesRequest())->setLimit(0));
 // limit: "Query parameter 'limit' must be positive."
 ```
+
+On `1.x` the constraints are Doctrine annotations. See the README on that branch.
