@@ -17,7 +17,7 @@ trait OrderTrait
         choices: ['asc', 'desc'],
         message: "Query parameter 'orderDir' must be one of {{ choices }}, '{{ value }}' given.",
     )]
-    private string $orderDir = 'desc';
+    private ?string $orderDir = null;
 
     /**
      * @return string
@@ -40,19 +40,19 @@ trait OrderTrait
     }
 
     /**
-     * @return string
+     * The direction that was set, or the server's default for the current orderBy field.
      */
     public function getOrderDir(): string
     {
-        return $this->orderDir;
+        return $this->orderDir ?? Constants::ORDER_DIR_DEFAULTS[$this->orderBy] ?? 'desc';
     }
 
     /**
-     * @param string $orderDir
+     * @param string|null $orderDir null leaves the direction to the server's default for the orderBy field
      *
      * @return static
      */
-    public function setOrderDir(string $orderDir)
+    public function setOrderDir(?string $orderDir)
     {
         $this->orderDir = $orderDir;
 
