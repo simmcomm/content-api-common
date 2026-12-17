@@ -20,12 +20,15 @@
         }
     },
     "require": {
-        "php": "^7.4 | ^8.0"
+        "php": "^7.4 || ^8.0"
     },
     "require-dev": {
-        "symfony/validator": "^5.4",
-        "phpunit/phpunit": "^9.5",
-        "doctrine/annotations": "^1.11",
-        "doctrine/cache": "^1.10"
+        "symfony/validator": "^5.4 || ^6.4",
+        "symfony/cache": "^5.4 || ^6.4",
+        "doctrine/annotations": "^1.13 || ^2.0",
+        "phpunit/phpunit": "^9.6"
+    },
+    "conflict": {
+        "symfony/validator": "<5.4 || >=7.0"
     }
 }

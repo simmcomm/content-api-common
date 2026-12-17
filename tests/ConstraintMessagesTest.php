@@ -184,6 +184,17 @@ class ConstraintMessagesTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->validator = Validation::createValidatorBuilder()->enableAnnotationMapping()->getValidator();
+        $builder = Validation::createValidatorBuilder();
+
+        if (method_exists($builder, 'enableAttributeMapping')) {
+            // symfony/validator 6.4
+            $builder->enableAttributeMapping();
+        } else {
+            // symfony/validator 5.4
+            $builder->enableAnnotationMapping(true);
+        }
+
+        // docblock annotations are only read through the doctrine reader
+        $this->validator = $builder->addDefaultDoctrineAnnotationReader()->getValidator();
     }
 }
