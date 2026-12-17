@@ -11,8 +11,8 @@ final class Constants
         'added'    => 'desc',
         'duration' => 'desc',
         'name'     => 'asc',
-        'usage'    => 'usage',
-        'rating'   => 'rating',
+        'usage'    => 'desc',
+        'rating'   => 'desc',
     ];
 
     public const ORDER_BY_FIELDS = ['added', 'duration', 'name', 'usage', 'rating'];
