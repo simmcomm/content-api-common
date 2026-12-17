@@ -8,12 +8,12 @@ use Flowly\Content\Request\GetScenesRequest;
 use Flowly\Content\Request\GetSceneSuggestRequest;
 use Flowly\Content\Request\PostRatingRequest;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
-use Symfony\Component\Validator\ConstraintViolationInterface;
 use Symfony\Component\Validator\Validation;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
+ * Constraint messages are part of the public API (they are returned to API clients verbatim).
+ *
  * @author Ivan Pepelko <ivan.pepelko@gmail.com>
  *
  * @covers \Flowly\Content\Request\GetSceneRequest
@@ -26,164 +26,138 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
  */
 class ConstraintMessagesTest extends TestCase
 {
-    private ValidatorInterface $validator;
+    private const UUID = '9fe133b0-daf3-49ab-a1db-dec10d038458';
 
-    public function testGetSceneRequest(): void
+    private static ?ValidatorInterface $validator = null;
+
+    /**
+     * @dataProvider provideValidRequests
+     */
+    public function testValidRequestHasNoViolations(object $request): void
     {
-        $request = new GetSceneRequest('abc');
+        self::assertSame([], self::violations($request));
+    }
 
-        $violations = $this->validator->validate($request);
-
-        self::assertCount(1, $violations);
-        self::assertSame('Parameter \'id\' must be valid uuid.', $violations[0]->getMessage());
+    public static function provideValidRequests(): iterable
+    {
+        yield 'GetSceneRequest' => [new GetSceneRequest(self::UUID)];
+        yield 'GetScenesRequest defaults' => [new GetScenesRequest()];
+        yield 'GetScenesRequest lower bounds' => [
+            (new GetScenesRequest())->setCategories([1])->setCategoriesExclude([2])->setActors([3])->setOffset(0)->setLimit(1),
+        ];
+        yield 'GetScenesLandingRequest min block size' => [(new GetScenesLandingRequest())->setBlockSize(1)];
+        yield 'GetScenesLandingRequest max block size' => [(new GetScenesLandingRequest())->setBlockSize(30)];
+        yield 'GetScenesLandingRequest other choices' => [
+            (new GetScenesLandingRequest())->setOrderBy('rating')->setOrderDir('asc')->setVideoResolution(360)->setImageResolution(640),
+        ];
+        yield 'GetSceneSuggestRequest' => [(new GetSceneSuggestRequest(self::UUID))->setMinCount(0)->setLimit(1)];
+        yield 'PostRatingRequest min rating' => [new PostRatingRequest('scene', 'user', 'content', 1)];
+        yield 'PostRatingRequest max rating' => [new PostRatingRequest('actor', 'user', 'content', 5)];
     }
 
     /**
-     * traits are tested here, they do not need to be tested in other tests
+     * @dataProvider provideInvalidRequests
+     *
+     * @param array<string, string> $expected property path => message
      */
-    public function testGetScenesLandingRequest(): void
+    public function testInvalidRequestMessages(object $request, array $expected): void
     {
-        $request = new GetScenesLandingRequest();
+        ksort($expected);
 
-        $request->setBlockSize(-1)
+        self::assertSame($expected, self::violations($request));
+    }
+
+    public static function provideInvalidRequests(): iterable
+    {
+        yield 'GetSceneRequest' => [
+            new GetSceneRequest('abc'),
+            ['id' => "Parameter 'id' must be valid uuid."],
+        ];
+
+        // traits (order, resolution) are covered here, no need to repeat them for every request
+        yield 'GetScenesLandingRequest' => [
+            (new GetScenesLandingRequest())
+                ->setBlockSize(31)
                 ->setOrderBy('negative')
                 ->setOrderDir('ass')
                 ->setVideoResolution(1024)
-                ->setImageResolution(1024);
+                ->setImageResolution(1024),
+            [
+                'blockSize' => "Query parameter 'blockSize' must be in range from 1 to 30.",
+                'orderBy' => 'Query parameter \'orderBy\' must be one of "added", "duration", "name", "usage", "rating", \'"negative"\' given.',
+                'orderDir' => 'Query parameter \'orderDir\' must be one of "asc", "desc", \'"ass"\' given.',
+                'videoResolution' => "Query parameter 'videoResolution' must be one of 1080, 720, 480, 360, '1024' given.",
+                'imageResolution' => "Query parameter 'imageResolution' must be one of 1080, 720, 640, 480, 360, '1024' given.",
+            ],
+        ];
 
-        $violations = $this->validator->validate($request);
+        yield 'GetScenesLandingRequest block size below range' => [
+            (new GetScenesLandingRequest())->setBlockSize(0),
+            ['blockSize' => "Query parameter 'blockSize' must be in range from 1 to 30."],
+        ];
 
-        self::assertCount(5, $violations);
-
-        /** @var ConstraintViolationInterface $violation */
-        foreach ($violations as $violation) {
-            switch ($violation->getPropertyPath()) {
-                case 'blockSize':
-                    self::assertEquals('Query parameter \'blockSize\' must be in range from 1 to 30.', $violation->getMessage());
-                    break;
-                case 'orderBy':
-                    self::assertEquals(
-                        'Query parameter \'orderBy\' must be one of "added", "duration", "name", "usage", "rating", \'"negative"\' given.',
-                        $violation->getMessage()
-                    );
-                    break;
-                case 'orderDir':
-                    self::assertEquals('Query parameter \'orderDir\' must be one of "asc", "desc", \'"ass"\' given.', $violation->getMessage());
-                    break;
-                case 'videoResolution':
-                    self::assertEquals('Query parameter \'videoResolution\' must be one of 1080, 720, 480, 360, \'1024\' given.', $violation->getMessage());
-                    break;
-                case 'imageResolution':
-                    self::assertEquals(
-                        'Query parameter \'imageResolution\' must be one of 1080, 720, 640, 480, 360, \'1024\' given.', $violation->getMessage()
-                    );
-                    break;
-                default:
-                    throw new RuntimeException("Unexpected property {$violation->getPropertyPath()}");
-            }
-        }
-    }
-
-    public function testGetScenesRequest(): void
-    {
-        $request = new GetScenesRequest();
-
-        $request->setCategories(['abc', 123])
+        yield 'GetScenesRequest' => [
+            (new GetScenesRequest())
+                ->setCategories([123, 'abc'])
                 ->setCategoriesExclude(['abc', 123])
                 ->setActors(['abc', 123])
                 ->setOffset(-1)
-                ->setLimit(-1);
+                ->setLimit(0),
+            [
+                'categories[1]' => "Query parameter 'categories' must contain only integer values.",
+                'categoriesExclude[0]' => "Query parameter 'categoriesExclude' must contain only integer values.",
+                'actors[0]' => "Query parameter 'actors' must contain only integer values.",
+                'offset' => "Query parameter 'offset' must be positive or 0.",
+                'limit' => "Query parameter 'limit' must be positive.",
+            ],
+        ];
 
-        $violations = $this->validator->validate($request);
+        yield 'GetSceneSuggestRequest' => [
+            (new GetSceneSuggestRequest('123'))->setMinCount(-1)->setLimit(-1),
+            [
+                'id' => "Parameter 'id' must be valid uuid.",
+                'minCount' => "Query parameter 'minCount' must be positive or 0.",
+                'limit' => "Query parameter 'limit' must be positive.",
+            ],
+        ];
 
-        self::assertCount(5, $violations);
+        yield 'PostRatingRequest rating too low' => [
+            new PostRatingRequest('nothing', '123', '123', 0),
+            [
+                'type' => 'Parameter \'type\' must be one of "scene", "actor", \'"nothing"\' given.',
+                'rating' => "Parameter 'rating' must >= 1.",
+            ],
+        ];
 
-        /** @var ConstraintViolationInterface $violation */
-        foreach ($violations as $violation) {
-            switch ($violation->getPropertyPath()) {
-                case 'categories[0]':
-                    self::assertEquals('Query parameter \'categories\' must contain only integer values.', $violation->getMessage());
-                    break;
-                case 'categoriesExclude[0]':
-                    self::assertEquals('Query parameter \'categoriesExclude\' must contain only integer values.', $violation->getMessage());
-                    break;
-                case 'actors[0]':
-                    self::assertEquals('Query parameter \'actors\' must contain only integer values.', $violation->getMessage());
-                    break;
-                case 'offset':
-                    self::assertEquals('Query parameter \'offset\' must be positive or 0.', $violation->getMessage());
-                    break;
-                case 'limit':
-                    self::assertEquals('Query parameter \'limit\' must be positive.', $violation->getMessage());
-                    break;
-                default:
-                    throw new RuntimeException("Unexpected property {$violation->getPropertyPath()}");
-            }
-        }
+        yield 'PostRatingRequest rating too high' => [
+            new PostRatingRequest('scene', '123', '123', 6),
+            ['rating' => "Parameter 'rating' must be <= 5."],
+        ];
     }
 
-    public function testGetSceneSuggestRequest(): void
+    /**
+     * @return array<string, string> property path => message, sorted by path
+     */
+    private static function violations(object $request): array
     {
-        $request = new GetSceneSuggestRequest('123');
+        $messages = [];
 
-        $request->setMinCount(-1)->setLimit(-1);
-
-        $violations = $this->validator->validate($request);
-
-        self::assertCount(3, $violations);
-
-        /** @var ConstraintViolationInterface $violation */
-        foreach ($violations as $violation) {
-            switch ($violation->getPropertyPath()) {
-                case 'id':
-                    self::assertEquals('Parameter \'id\' must be valid uuid.', $violation->getMessage());
-                    break;
-                case 'minCount':
-                    self::assertEquals('Query parameter \'minCount\' must be positive or 0.', $violation->getMessage());
-                    break;
-                case 'limit':
-                    self::assertEquals('Query parameter \'limit\' must be positive.', $violation->getMessage());
-                    break;
-                default:
-                    throw new RuntimeException("Unexpected property {$violation->getPropertyPath()}");
-            }
+        foreach (self::validator()->validate($request) as $violation) {
+            self::assertArrayNotHasKey($violation->getPropertyPath(), $messages, 'one violation per property expected');
+            $messages[$violation->getPropertyPath()] = (string) $violation->getMessage();
         }
+
+        ksort($messages);
+
+        return $messages;
     }
 
-    public function testPostScenesRatingRequest(): void
+    private static function validator(): ValidatorInterface
     {
-        $request = new PostRatingRequest('nothing', '123', '123', 0);
-
-        $violations = $this->validator->validate($request);
-
-        /** @var ConstraintViolationInterface $violation */
-        foreach ($violations as $violation) {
-            switch ($violation->getPropertyPath()) {
-                case 'type':
-                    self::assertEquals('Parameter \'type\' must be one of "scene", "actor", \'"nothing"\' given.', $violation->getMessage());
-                    break;
-                case 'rating':
-                    self::assertEquals('Parameter \'rating\' must >= 1.', $violation->getMessage());
-                    break;
-                default:
-                    throw new RuntimeException("Unexpected property {$violation->getPropertyPath()}");
-            }
+        if (self::$validator !== null) {
+            return self::$validator;
         }
 
-        $request->setRating(6);
-
-        $violations = $this->validator->validate($request);
-
-        /** @var ConstraintViolationInterface $violation */
-        foreach ($violations as $violation) {
-            if ($violation->getPropertyPath() === 'rating') {
-                self::assertEquals('Parameter \'rating\' must be <= 5.', $violation->getMessage());
-            }
-        }
-    }
-
-    protected function setUp(): void
-    {
         $builder = Validation::createValidatorBuilder();
 
         if (method_exists($builder, 'enableAttributeMapping')) {
@@ -195,6 +169,6 @@ class ConstraintMessagesTest extends TestCase
         }
 
         // docblock annotations are only read through the doctrine reader
-        $this->validator = $builder->addDefaultDoctrineAnnotationReader()->getValidator();
+        return self::$validator = $builder->addDefaultDoctrineAnnotationReader()->getValidator();
     }
 }
